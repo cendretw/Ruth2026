@@ -301,7 +301,7 @@ const sync=()=>{const k=kind();$('#fImg').hidden=k!=='image';$('#prev').hidden=k
 form.addEventListener('change',e=>{if(e.target.name==='k')sync()});
 $('#openAdd').onclick=()=>{sync();$('#add').showModal()};
 $('#img').addEventListener('change',async e=>{const f=e.target.files[0];blob=null;$('#prev').hidden=true;if(!f)return;
- try{const bmp=await createImageBitmap(f);let max=1000,q=.75,url='';for(let i=0;i<6;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length<700000)break;max*=.8;q-=.08}blob=url;$('#prev').src=url;$('#prev').hidden=false}catch(x){err.textContent='這張圖片讀不進來，換一張試試。'}});
+ try{const bmp=await createImageBitmap(f);let max=1000,q=.75,url='';for(let i=0;i<9;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length<600000)break;max*=.8;q=Math.max(.4,q-.07)}if(url.length>=700000){err.textContent='這張圖太大了，換一張小一點的試試。';return}blob=url;$('#prev').src=url;$('#prev').hidden=false}catch(x){err.textContent='這張圖片讀不進來，換一張試試。'}});
 form.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';const k=kind();const text=$('#txt').value.trim(),url=$('#url').value.trim(),name=$('#who').value.trim();
  if(k==='text'&&!text)return err.textContent='寫幾句給中如老師的話吧。';
  if(k==='link'&&!/^https:\/\/[^\s]+\.[^\s]+/i.test(url))return err.textContent='請貼上 https:// 開頭的完整網址。';
