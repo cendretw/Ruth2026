@@ -272,12 +272,12 @@ const BODY={
 const CAST=[{t:'run',c:'#ff6b1a',v:120},{t:'bike',c:'#c96b8f',v:90},{t:'shop',c:'#c96b8f',v:30},{t:'bloom',c:'#9be7d8',v:34},{t:'dog',c:'#ffd84a',v:56},{t:'solo',v:62}];
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const people=CAST.map((p,i)=>{const el=document.createElement('div');el.className='w '+(p.t==='run'?'run':'walk')+(p.t==='dog'||p.t==='solo'?' dog':'')+(p.t==='solo'?' solo':'')+(i%2?' lb':' la');el.innerHTML=BODY[p.t](p.c);if(p.tag){const t=document.createElement('span');t.className='tag';t.textContent=p.tag;el.append(t)}WL.append(el);return{...p,el,dir:i%2?-1:1,x:0,wait:i*1.6,lane:i%2,nextF:0}});
-let W=stage.clientWidth;new ResizeObserver(()=>{W=stage.clientWidth}).observe(stage);
-people.forEach((p,i)=>{p.x=reduce?W*(0.1+i*0.15):(p.dir>0?-160:W+40)});
+let W=stage.clientWidth,H=stage.clientHeight;new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight}).observe(stage);
 const flowerSvg=()=>{const cs=['#ff8fb1','#ffd84a','#ffffff','#b28dff','#ff7a3d'];const c=cs[Math.random()*cs.length|0];let s='<svg viewBox="-10 -10 20 22"><line x1="0" y1="2" x2="0" y2="12" stroke="#3f9a4f" stroke-width="2"/>';for(let k=0;k<5;k++){const a=k*72*Math.PI/180;s+=`<circle cx="${(Math.cos(a)*4.5).toFixed(2)}" cy="${(Math.sin(a)*4.5).toFixed(2)}" r="3.6" fill="${c}" stroke="#1d2a33" stroke-width=".9"/>`}return s+'<circle r="2.4" fill="#ffd84a" stroke="#1d2a33" stroke-width=".8"/></svg>'};
 const place=p=>{p.el.style.transform=`translateX(${p.x}px) scaleX(${p.dir})`;const t=p.el.querySelector('.tag');if(t)t.style.transform=`translateX(-50%) scaleX(${p.dir})`};
+people.forEach((p,i)=>{p.x=reduce?W*(0.08+i*0.15):(p.dir>0?-260:W+60);place(p)});
 let last=performance.now();
-const tick=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const k=W/1200;
+const tick=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const k=Math.max(.75,H/500);
  for(const p of people){
   if(p.wait>0){p.wait-=dt;if(p.wait<=0){p.dir*=-1;p.lane=Math.random()<.5?0:1;p.el.classList.toggle('la',!p.lane);p.el.classList.toggle('lb',!!p.lane);p.x=p.dir>0?-p.el.offsetWidth-20:W+20}continue}
   p.x+=p.dir*p.v*k*dt;place(p);
