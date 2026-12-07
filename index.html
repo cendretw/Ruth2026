@@ -18,6 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.hn{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400}
 button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--or);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -192,6 +193,16 @@ dialog::backdrop{background:rgba(20,32,43,.55)}
 .prev{max-height:200px;max-width:100%;border:3px solid var(--line);border-radius:10px;display:block}
 .err{color:#c62828;font-weight:700;margin:0}.err:empty{display:none}
 .go{justify-self:start}
+.pick{padding:20px;display:grid;gap:14px}
+.pick p{margin:0;font-weight:700;font-size:18px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opt{display:grid;justify-items:center;gap:6px;padding:16px 8px;background:light-dark(#fff,#13202a);color:var(--ink);border:3px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--line);min-height:44px}
+.opt:hover{background:var(--yl);color:#1d2a33;transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.opt svg{width:48px;height:48px}
+.opt b{font-size:18px}.opt small{color:inherit;opacity:.75;font-size:13px;text-align:center}
+.back{justify-self:start;background:none;border:2px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 14px;min-height:44px;font-weight:700}
+.seg{display:none!important}
+@media(max-width:420px){.opts{grid-template-columns:minmax(0,1fr)}.opt{grid-template-columns:48px 1fr;justify-items:start;text-align:start}.opt small{text-align:start;grid-column:2}}
 .open{display:grid;gap:12px;justify-items:start}
 .bx{width:96px;justify-self:center}
 .bx .lid{transform-box:fill-box;transform-origin:50% 100%;animation:pop .8s cubic-bezier(.3,1.5,.5,1) .15s both}
@@ -204,7 +215,16 @@ dialog::backdrop{background:rgba(20,32,43,.55)}
 </style>
 <dialog id="add" aria-labelledby="addT">
   <div class="dh"><h2 id="addT">包一份小禮物</h2><button class="x" type="button" data-close aria-label="關閉">×</button></div>
-  <form class="db" id="form" novalidate>
+  <div class="pick" id="pick">
+    <p>第一步：你想送哪一種禮物？</p>
+    <div class="opts">
+      <button class="opt" type="button" data-k="text"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="3" fill="#fff" stroke="#1d2a33" stroke-width="3"/><path d="M15 16h18M15 23h18M15 30h11" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg><b>文字</b><small>寫幾句話給中如老師</small></button>
+      <button class="opt" type="button" data-k="image"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="3" fill="#9fd6f2" stroke="#1d2a33" stroke-width="3"/><path d="M7 36l11-12 8 8 6-6 9 10z" fill="#5aa65a" stroke="#1d2a33" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="18" r="4" fill="#ffd84a" stroke="#1d2a33" stroke-width="2"/></svg><b>圖片</b><small>一張照片或圖，可加一句話</small></button>
+      <button class="opt" type="button" data-k="link"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#1d2a33" stroke-width="4" stroke-linecap="round"><path d="M21 27a7 7 0 0 0 10 0l7-7a7 7 0 0 0-10-10l-3 3"/><path d="M27 21a7 7 0 0 0-10 0l-7 7a7 7 0 0 0 10 10l3-3"/></g></svg><b>連結</b><small>影片、歌曲或網頁，可加一句話</small></button>
+    </div>
+  </div>
+  <form class="db" id="form" novalidate hidden>
+    <button class="back" type="button" id="back">← 換一種禮物</button>
     <div class="seg" role="radiogroup" aria-label="禮物內容">
       <input type="radio" name="k" id="k1" value="text" checked><label for="k1">文字</label>
       <input type="radio" name="k" id="k2" value="image"><label for="k2">圖片</label>
@@ -299,7 +319,11 @@ const form=$('#form'),err=$('#err');let blob=null;
 const kind=()=>form.querySelector('input[name=k]:checked').value;
 const sync=()=>{const k=kind();$('#fImg').hidden=k!=='image';$('#prev').hidden=k!=='image'||!blob;$('#fUrl').hidden=k!=='link';$('#txtL').textContent=k==='text'?'給中如老師的話':'給中如老師的話（可以不寫）';err.textContent=''};
 form.addEventListener('change',e=>{if(e.target.name==='k')sync()});
-$('#openAdd').onclick=()=>{sync();$('#add').showModal()};
+const TT={text:'包一份文字禮物',image:'包一份圖片禮物',link:'包一份連結禮物'};
+const showPick=()=>{$('#pick').hidden=false;form.hidden=true;$('#addT').textContent='包一份小禮物';err.textContent=''};
+for(const b of document.querySelectorAll('.opt'))b.onclick=()=>{form.querySelector('input[name=k][value='+b.dataset.k+']').checked=true;sync();$('#pick').hidden=true;form.hidden=false;$('#addT').textContent=TT[b.dataset.k];const f=b.dataset.k==='image'?'#img':b.dataset.k==='link'?'#url':'#txt';setTimeout(()=>$(f).focus(),30)};
+$('#back').onclick=showPick;
+$('#openAdd').onclick=()=>{showPick();$('#add').showModal()};
 $('#img').addEventListener('change',async e=>{const f=e.target.files[0];blob=null;$('#prev').hidden=true;if(!f)return;
  try{const bmp=await createImageBitmap(f);let max=1000,q=.75,url='';for(let i=0;i<9;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length<600000)break;max*=.8;q=Math.max(.4,q-.07)}if(url.length>=700000){err.textContent='這張圖太大了，換一張小一點的試試。';return}blob=url;$('#prev').src=url;$('#prev').hidden=false}catch(x){err.textContent='這張圖片讀不進來，換一張試試。'}});
 form.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';const k=kind();const text=$('#txt').value.trim(),url=$('#url').value.trim(),name=$('#who').value.trim();
