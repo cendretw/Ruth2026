@@ -69,7 +69,7 @@ button{font:inherit;cursor:pointer}
 @keyframes glow{50%{opacity:.45}}
 .fl{position:absolute;z-index:4;width:clamp(12px,1.6%,22px);pointer-events:none;animation:bloom 9s ease-out forwards}
 @keyframes bloom{0%{transform:scale(0) rotate(-40deg);opacity:0}8%{transform:scale(1.15);opacity:1}14%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
-.gift{position:absolute;width:clamp(28px,3.4%,46px);aspect-ratio:1;padding:0;border:0;background:none;filter:drop-shadow(0 3px 0 rgba(29,42,51,.35))}
+.gift{position:absolute;width:clamp(34px,4.4%,58px);aspect-ratio:1;padding:0;border:0;background:none;filter:drop-shadow(0 3px 0 rgba(29,42,51,.35))}
 .gift svg{width:100%;height:100%;display:block;overflow:visible}
 .gift:hover svg,.gift:focus-visible svg{animation:wig .5s ease-in-out}
 .gift.new{animation:drop .7s cubic-bezier(.3,1.4,.5,1) both}
@@ -169,6 +169,11 @@ footer{padding:18px max(4vw,14px) 30px;color:var(--mut);font-size:14px}
   <button class="big" id="openAdd" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="16" width="28" height="20" fill="#ffd84a" stroke="#1d2a33" stroke-width="3"/><rect x="4" y="11" width="32" height="7" fill="#fff" stroke="#1d2a33" stroke-width="3"/><rect x="18" y="11" width="4" height="25" fill="#1d2a33"/></svg>放一份禮物到草地上</button>
   <span class="hint">點草地上的禮物，就能拆開看裡面寫了什麼</span>
   <p class="note" id="note">正在連線，讀取草地上的禮物……</p>
+</section>
+<section class="shelf">
+  <h2>禮物清單</h2>
+  <div class="row" id="row" aria-label="所有禮物，最新的在最前面"></div>
+  <p class="muted" id="rowEmpty">還沒有人留下禮物。</p>
 </section>
 <footer>人物頭像取自 Google 認證教育家研習海報，身體動作為重新繪製。放上來的內容所有人都看得到，請不要留下個人資料。Made by Daphne Lin</footer>
 
@@ -295,15 +300,11 @@ let gifts=[],seen=null,me=null,FS=null,fdb=null,local=false;
 const fmt=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const label=g=>({text:'文字',image:'圖片',link:'連結'}[g.kind]||'文字');
 const render=()=>{
- $('#cnt').textContent=gifts.length;$('#empty').hidden=gifts.length>0;
+ $('#cnt').textContent=gifts.length;$('#empty').hidden=gifts.length>0;$('#rowEmpty').hidden=gifts.length>0;
  const fresh=new Set();if(seen)for(const g of gifts)if(!seen.has(g.id))fresh.add(g.id);
  seen=new Set(gifts.map(g=>g.id));
- const SW=stage.clientWidth||1200,SH=stage.clientHeight||500,gp=Math.min(46,Math.max(28,SW*.034));
- const cols=Math.max(3,Math.floor(SW*.94/(gp*1.12))),rows=Math.max(2,Math.floor(SH*.16/(gp*.62))),cap=cols*rows;
- const order=[...Array(cap).keys()].sort((a,b)=>hash('s'+a)-hash('s'+b));
- const pos=i=>{const layer=Math.floor(i/cap),sl=order[i%cap],c=sl%cols,r=Math.floor(sl/cols);const jx=((hash('x'+i)%100)/100-.5)*.3+(layer%2?.5:0),jy=((hash('y'+i)%100)/100-.5)*.3;
-  const gh=gp/SH*100;return{x:3+((c+.5+jx)/cols)*91-((gp/SW)*50),y:79+((r+.5+jy)/rows)*(97-gh-79)}};
- GL.innerHTML=gifts.map((g,i)=>{const P=pos(i),x=Math.min(95,Math.max(.5,P.x)),y=P.y;return `<button class="gift${fresh.has(g.id)?' new':''}" type="button" data-id="${esc(g.id)}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;z-index:${8+Math.round(y*10)}" aria-label="${esc((g.name||'河邊路人')+' 的'+label(g)+'禮物')}">${giftSvg(g.id)}</button>`}).join('');
+ GL.innerHTML=gifts.map(g=>{const h=hash(g.id),x=2+(h%9100)/100,y=79.5+((h>>>8)%1200)/100;return `<button class="gift${fresh.has(g.id)?' new':''}" type="button" data-id="${esc(g.id)}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;z-index:${8+Math.round(y*10)}" aria-label="${esc((g.name||'河邊路人')+' 的'+label(g)+'禮物')}">${giftSvg(g.id)}</button>`}).join('');
+ $('#row').innerHTML=[...gifts].reverse().map(g=>`<button class="chip" type="button" data-id="${esc(g.id)}">${giftSvg(g.id)}<span><span>${esc(g.name||'河邊路人')}</span><small>${label(g)} · ${esc(fmt(g.at))}</small></span></button>`).join('');
 };
 const okImg=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 const clean=(id,d)=>({id,kind:['text','image','link'].includes(d.kind)?d.kind:'text',name:String(d.name||'').slice(0,20),text:String(d.text||'').slice(0,500),url:/^https:\/\//i.test(d.url||'')?String(d.url):'',img:okImg(d.img)?d.img:'',by:String(d.by||''),at:Number(d.at)||0});
@@ -337,12 +338,12 @@ form.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';c
  if(k==='text'&&!text)return err.textContent='寫幾句給中如老師的話吧。';
  if(k==='link'&&!/^https:\/\/[^\s]+\.[^\s]+/i.test(url))return err.textContent='請貼上 https:// 開頭的完整網址。';
  if(k==='image'&&!blob)return err.textContent='先選一張圖片。';
- let wait=0;try{wait=+(sessionStorage.getItem('lastGift')||0)}catch(x){wait=window.__lastGift||0}if(Date.now()-wait<20000)return err.textContent='剛剛才放過一份，等 20 秒再放下一份吧。';
+ const wait=+(sessionStorage.getItem('lastGift')||0);if(Date.now()-wait<20000)return err.textContent='剛剛才放過一份，等 20 秒再放下一份吧。';
  const send=$('#send');send.disabled=true;send.textContent='包裝中……';
  try{const data={kind:k,name,text,url:k==='link'?url:'',img:k==='image'?blob:'',by:me||'',at:Date.now()};
   if(local){gifts.push(clean('l'+Date.now().toString(36),data));render()}
   else{await Promise.race([FS.addDoc(FS.collection(fdb,'gifts'),data),new Promise((_,rj)=>setTimeout(()=>rj({code:'timeout'}),15000))])}
-  window.__lastGift=Date.now();try{sessionStorage.setItem('lastGift',Date.now())}catch(x){}
+  try{sessionStorage.setItem('lastGift',Date.now())}catch(x){}
   form.reset();blob=null;sync();$('#add').close()}
  catch(x){const c=(x&&(x.code||x.message))||'unknown';err.textContent=c==='permission-denied'?'被規則擋下（permission-denied）：內容可能太長、圖片太大，或規則沒發布。':c==='timeout'?'等了 15 秒還沒存好（timeout）：可能是網路擋住了 Firebase，或資料庫還沒建立。':'沒有放成功（'+c+'）'}
  finally{send.disabled=false;send.textContent='包起來，放到草地上'}});
@@ -365,7 +366,6 @@ const goLocal=msg=>{local=true;note.textContent=msg;render()};
    e=>{clearTimeout(timer);note.textContent='讀不到禮物（'+(e.code||e.message)+'）';});
  }catch(e){note.textContent='連不上 Firebase（'+((e&&(e.code||e.message))||'未知')+'）';$('#openAdd').disabled=true}
 })();
-let rt=0;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const keep=seen;render();seen=keep||seen},150)}).observe(stage);
 render();
 }
 </script>
